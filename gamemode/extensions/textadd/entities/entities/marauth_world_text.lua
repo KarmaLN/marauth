@@ -1,4 +1,4 @@
---- A 3D text placed in the World Editor, which owns and saves it. It is invisible and not solid: the client draws its text beside the /textadd ones, in the addon's `PostDrawTranslucentRenderables`. The cube model exists only so the engine transmits the entity.
+--- A 3D text placed in the World Editor, which owns and saves it. It is invisible and not solid: the client draws its text in the extension's `PostDrawTranslucentRenderables`. The cube model exists only so the engine transmits the entity.
 ---@class marauth_world_text : ENT
 ENT.Type = "anim"
 ENT.Base = "base_anim"
@@ -42,13 +42,6 @@ end
 ---@return number scale
 function ENT:GetTextScale()
     return marauth.worldText:SizeToScale(self:GetWorldTextSize())
-end
-
---- Returns the text in the shape of a /textadd record, for distance checks.
----@realm shared
----@return table record
-function ENT:GetRecord()
-    return { pos = self:GetPos(), ang = self:GetAngles(), text = self:GetWorldText(), scale = self:GetTextScale() }
 end
 
 if ( CLIENT ) then

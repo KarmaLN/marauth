@@ -1,4 +1,4 @@
---- Client side of world text: building the markup each text draws with, receiving records and tracking the /textadd and /textremove previews.
+--- Client side of 3D text: its font, parsing it into markup and drawing it.
 ---@realm client
 
 local WORLD_TEXT = marauth.worldText
@@ -17,7 +17,7 @@ end
 
 WORLD_TEXT:CreateFont()
 
--- The schema's config loads after core, so build the font again once it has, in case the schema changed the face or size.
+-- The schema's config loads after this extension, so build the font again once it has, in case the schema changed the face or size.
 hook.Add("OnSchemaLoaded", "marauth.worldText.font", function()
     marauth.worldText:CreateFont()
 end)
@@ -93,78 +93,4 @@ function WORLD_TEXT:GetFadeAlpha(position, origin)
     if ( distance > MARAUTH_WORLD_TEXT_DRAW_DISTANCE_SQR ) then return 0 end
 
     return math.Clamp(( 1 - ( distance - MARAUTH_WORLD_TEXT_FADE_START_SQR ) / MARAUTH_WORLD_TEXT_FADE_RANGE_SQR ) * 255, 0, 255)
-end
-
---- Stores one received record with its markup.
----@realm client
----@param record table
-function WORLD_TEXT:Store(record)
-    if ( !istable(record) or !isnumber(record.id) or !isvector(record.pos) or !isangle(record.ang) or !isstring(record.text) ) then return end
-
-    record.scale = isnumber(record.scale) and record.scale or self:SizeToScale()
-    record.markup = self:GenerateMarkup(record.text, record.color)
-
-    self.list[record.id] = record
-end
-
-net.Receive("marauth.worldText.list", function()
-    if ( net.ReadBool() ) then
-        WORLD_TEXT.list = {}
-    end
-
-    local records = sfs.decode(net.ReadData(net.ReadUInt(16)))
-    if ( !istable(records) ) then return end
-
-    for _, record in ipairs(records) do
-        WORLD_TEXT:Store(record)
-    end
-end)
-
-net.Receive("marauth.worldText.add", function()
-    WORLD_TEXT:Store(net.ReadTable())
-end)
-
-net.Receive("marauth.worldText.remove", function()
-    for _, id in ipairs(net.ReadTable()) do
-        WORLD_TEXT.list[id] = nil
-    end
-end)
-
---- Reads the chat entry while it is typed and keeps the matching preview: a ghost of the text for /textadd, the affected radius for /textremove. Hidden from players who cannot run the command.
----@realm client
----@param text string Current chat entry.
-function WORLD_TEXT:UpdateChatPreview(text)
-    self.preview = nil
-    self.removeRadius = nil
-
-    local name, tail = marauth.command:Parse(text or "")
-    if ( name != "textadd" and name != "textremove" ) then return end
-    if ( !marauth.command:CanCallerSee(marauth.client, marauth.command.registry[name]) ) then return end
-
-    local tokens = self:Tokenize(tail or "")
-
-    if ( name == "textremove" ) then
-        self.removeRadius = math.Clamp(tonumber(tokens[1]) or MARAUTH_WORLD_TEXT_REMOVE_RADIUS, 1, MARAUTH_WORLD_TEXT_REMOVE_RADIUS_MAX)
-        return
-    end
-
-    local body = tokens[1] or ""
-    local color = self:ParseColor(tokens[3])
-    local cacheKey = body .. "\0" .. tostring(tokens[3])
-
-    if ( !self.previewCache or self.previewCache.key != cacheKey ) then
-        self.previewCache = { key = cacheKey, markup = body != "" and self:GenerateMarkup(body, color) or nil }
-    end
-
-    self.preview = {
-        markup = self.previewCache.markup,
-        scale = self:SizeToScale(tokens[2]),
-    }
-end
-
---- Clears both previews.
----@realm client
-function WORLD_TEXT:ClearChatPreview()
-    self.preview = nil
-    self.removeRadius = nil
 end
