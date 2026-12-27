@@ -297,6 +297,7 @@ end
 ---@field stepScale? number How hard a footfall drops the frame, 1 being a person.
 ---@field breathScale? number How deep the breathing is, 1 being a person.
 ---@field swayScale? number How far the frame wanders while standing, 1 being a person.
+---@field sprintPoseScale? number How far a run tips the weapon into its low ready, 1 being a gun. Bare hands with a run of their own want 0.
 
 --- Asks the `MarauthGetViewStyle` hook whether the viewer's body moves differently from a person's. A listener returns a `MarauthViewStyle`, and should return the same table each time because this runs every frame.
 ---@realm client

@@ -19,7 +19,7 @@ function marauth.view:AdvanceWeaponPose(delta)
     local lag = self.weaponLag
     local bLowReady = body.bSprinting and body.bMoving and body.bOnGround and body.sights < 0.5
 
-    lag.sprint = motion.Approach(lag.sprint, bLowReady and body.sprintFraction or 0, MARAUTH_CONFIG_VIEW_VM_SPRINT_RATE, delta)
+    lag.sprint = motion.Approach(lag.sprint, bLowReady and body.sprintFraction * ( self.style.sprintPoseScale or 1 ) or 0, MARAUTH_CONFIG_VIEW_VM_SPRINT_RATE, delta)
 
     local velocity = body.velocity
     local angles = Angle(body.pitch, body.yaw, 0)
