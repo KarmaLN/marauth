@@ -1,4 +1,4 @@
---- Restyles `marauth.scoreboard`: players grouped under their usergroup, a ping meter, this schema's own links, and a card with the hovered player's character and current stats. Opening, closing, the held-key checks and the refresh timer are still the framework's own.
+--- Restyles `marauth.scoreboard`: every player in one list with their usergroup after the name, a ping meter, this schema's own links, and a card with the hovered player's character and current stats. Opening, closing, the held-key checks and the refresh timer are still the framework's own.
 ---@realm client
 
 -- The card is in this file, not one of its own, so the scoreboard can never load without it.
@@ -103,7 +103,7 @@ local function buildDials(stats)
     return dials
 end
 
---- Card beside the scoreboard (`marauth.scoreboard.card`) for the hovered player: name, faction, the lines registered for the nameplate (rank, unit and class in this schema, see `TOOLTIPS.md`), and a dial for each current stat, like the ones in the character menu.
+--- Card beside the scoreboard (`marauth.misc.scoreboardCard`) for the hovered player: name, faction, the lines registered for the nameplate (rank, unit and class in this schema, see `TOOLTIPS.md`), and a dial for each current stat, like the ones in the character menu.
 local PANEL = {}
 
 function PANEL:Init()
@@ -305,7 +305,7 @@ function PANEL:Paint(width, height)
     if ( self.dials ) then self:PaintDials(width) end
 end
 
-vgui.Register("marauth.scoreboard.card", PANEL, "EditablePanel")
+vgui.Register("marauth.misc.scoreboardCard", PANEL, "EditablePanel")
 
 -- Scoreboard ---------------------------------------------------------------
 
@@ -313,7 +313,6 @@ vgui.Register("marauth.scoreboard.card", PANEL, "EditablePanel")
 local BOARD_WIDTH = 236
 local HEADER_HEIGHT = 34
 local FOOTER_HEIGHT = 14
-local GROUP_HEIGHT = 14
 local ROW_HEIGHT = 17
 local ROW_GAP = 1
 local MARGIN = 8
@@ -461,7 +460,10 @@ local function install()
         self:SetWide(self.panelW)
         self:SetPos(-self.panelW, 0)
 
-        self.card = vgui.Create("marauth.scoreboard.card")
+        -- An older scoreboard makes a card of its own, which would be left on screen.
+        if ( IsValid(self.card) ) then self.card:Remove() end
+
+        self.card = vgui.Create("marauth.misc.scoreboardCard")
         self.card:SetBoard(self)
     end
 
@@ -547,22 +549,20 @@ local function install()
         end
     end
 
-    --- Rebuilds the list: highest usergroup first, one heading per usergroup, names in order under it.
+    --- Rebuilds the list: highest usergroup first, then by name.
     function PANEL:RefreshPlayers()
         if ( !IsValid(self.scroll) ) then return end
 
         self.scroll:Clear()
 
-        local entries, counts = {}, {}
+        local entries = {}
         for _, client in ipairs(player.GetAll()) do
             local group = marauth.usergroup:GetOrDefault(client:GetUserGroup())
             local bGroup = istable(group)
-            local id = bGroup and group.uniqueID or ""
 
-            counts[id] = ( counts[id] or 0 ) + 1
             entries[#entries + 1] = {
                 client = client,
-                id = id,
+                id = bGroup and group.uniqueID or "",
                 immunity = bGroup and group:GetImmunity() or 0,
                 group = bGroup and marauth.language:Translate(group.name) or marauth.language:Get("scoreboard.group.user"),
                 color = bGroup and group:GetColor() or MARAUTH_COLOR_WHITE,
@@ -577,32 +577,12 @@ local function install()
             return a.name < b.name
         end)
 
-        local previous
         for _, entry in ipairs(entries) do
-            if ( entry.id != previous ) then
-                previous = entry.id
-                self:AddGroup(entry, counts[entry.id])
-            end
-
-            self:AddRow(entry.client, entry.color)
+            self:AddRow(entry.client, entry.group, entry.color)
         end
     end
 
-    function PANEL:AddGroup(entry, count)
-        local title = kit.Spaced(entry.group)
-
-        local heading = vgui.Create("EditablePanel", self.scroll)
-        heading:Dock(TOP)
-        heading:SetTall(scale(GROUP_HEIGHT))
-
-        heading.Paint = function(_, width, height)
-            local y = height - scale(2)
-            draw.SimpleText(title, "marauth.kit.section", 0, y, entry.color, TEXT_ALIGN_LEFT, TEXT_ALIGN_BOTTOM)
-            draw.SimpleText(count, "marauth.kit.section", width - scale(4), y, MARAUTH_COLOR_WHITE_40, TEXT_ALIGN_RIGHT, TEXT_ALIGN_BOTTOM)
-        end
-    end
-
-    function PANEL:AddRow(client, accent)
+    function PANEL:AddRow(client, group, accent)
         local row = vgui.Create("EditablePanel", self.scroll)
         row:Dock(TOP)
         row:DockMargin(0, 0, 0, scale(ROW_GAP))
@@ -637,7 +617,8 @@ local function install()
         content:DockMargin(0, 0, scale(4), 0)
         content:SetMouseInputEnabled(false)
 
-        local shownName, shownWide, fittedName
+        local groupColor = marauth.scoreboardCard.Readable(accent)
+        local shownName, shownWide, fittedName, groupX
 
         content.Paint = function(_, width, height)
             if ( !IsValid(client) ) then return end
@@ -659,10 +640,21 @@ local function install()
 
             if ( name != shownName or right != shownWide ) then
                 shownName, shownWide = name, right
-                fittedName = kit.Ellipsize(name, "marauth.kit.strong", right)
+
+                -- A long name is cut short to make room for the usergroup. With the faction in the row as well, the name matters more and the usergroup is left out.
+                local gap = scale(4)
+                local space = right - gap - kit.TextSize(group, "marauth.kit.small")
+                local bGroupFits = !self.bShowCharacters or kit.TextSize(name, "marauth.kit.strong") <= space
+
+                fittedName = kit.Ellipsize(name, "marauth.kit.strong", bGroupFits and space or right)
+                groupX = bGroupFits and kit.TextSize(fittedName, "marauth.kit.strong") + gap or nil
             end
 
             draw.SimpleText(fittedName, "marauth.kit.strong", 0, height / 2, MARAUTH_COLOR_WHITE, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
+
+            if ( !groupX ) then return end
+
+            draw.SimpleText(group, "marauth.kit.small", groupX, height / 2, groupColor, TEXT_ALIGN_LEFT, TEXT_ALIGN_CENTER)
         end
     end
 
