@@ -4,6 +4,10 @@ ADDON.name = "Miscellaneous"
 ADDON.description = ""
 ADDON.author = "KarmaLN"
 
+---@class marauth.factionSelect
+--- Decides which factions a player may create a character in. The creator's list and the server's check both read it, so they always agree.
+marauth.factionSelect = marauth.factionSelect or {}
+
 local function DisableRecognition()
     if ( !marauth.recognition ) then return end
 
@@ -11,7 +15,7 @@ local function DisableRecognition()
 end
 
 local DISABLERS = {
-    --recognition = DisableRecognition,
+    recognition = DisableRecognition,
 }
 
 for _, disable in pairs(DISABLERS) do

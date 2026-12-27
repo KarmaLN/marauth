@@ -7,19 +7,21 @@
 --- (case-insensitive, trimmed), so the player must still type the exact name.
 ---@realm client
 
-local swrp = marauth.swrp
+marauth.deleteDialog = marauth.deleteDialog or {}
+
+local state = marauth.deleteDialog
 
 local function patchDeleteDialog()
     local current = marauth.character.OpenDeleteDialog
-    if ( !isfunction(current) or current == swrp.deleteDialogWrapper ) then return end
+    if ( !isfunction(current) or current == state.wrapper ) then return end
 
-    swrp.deleteDialogOriginal = current
+    state.original = current
 
-    swrp.deleteDialogWrapper = function(character)
+    state.wrapper = function(character)
         local restrict = marauth.character.RestrictNameEntry
         marauth.character.RestrictNameEntry = function() end
 
-        local bOk, result = pcall(swrp.deleteDialogOriginal, character)
+        local bOk, result = pcall(state.original, character)
 
         marauth.character.RestrictNameEntry = restrict
 
@@ -28,10 +30,10 @@ local function patchDeleteDialog()
         return result
     end
 
-    marauth.character.OpenDeleteDialog = swrp.deleteDialogWrapper
+    marauth.character.OpenDeleteDialog = state.wrapper
 end
 
 patchDeleteDialog()
 
 -- If the framework's selection screen file is refreshed it puts back the original dialog; wrap it again.
-hook.Add("OnSchemaLoaded", "swrp.character.deleteDialog", patchDeleteDialog)
+hook.Add("OnSchemaLoaded", "marauth.deleteDialog", patchDeleteDialog)

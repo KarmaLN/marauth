@@ -1,5 +1,14 @@
 local ADDON = ADDON
 
+--- Lets a creation request use a faction other than the default. The framework refuses it unless this returns true.
+---@realm server
+---@param client Player The player creating a character.
+---@param factionIndex number The requested faction.
+---@return boolean|nil bAllowed
+function ADDON:CanCreateCharacterInFaction(client, factionIndex)
+    if ( marauth.factionSelect:CanCreate(client, marauth.faction:GetByIndex(factionIndex)) ) then return true end
+end
+
 local function giveClassWeapons(client, classTable)
     if ( !IsValid(client) or !istable(classTable) or !istable(classTable.weapons) ) then return end
 
