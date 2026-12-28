@@ -32,6 +32,14 @@ function DOORS:GetMaster(door)
     return door
 end
 
+--- Returns a door's MapCreationID, or -1 when it is not part of the map. The server replicates it, so a shared hook gets the same answer on both sides.
+---@realm shared
+---@param door Entity
+---@return number
+function DOORS:GetMapID(door)
+    return tonumber(door:GetSyncVar(MARAUTH_DOORS_VAR_MAP_ID)) or -1
+end
+
 --- Returns the door under the player's crosshair within reach, or nil.
 ---@realm shared
 ---@param client Player
@@ -226,14 +234,17 @@ function DOORS:CanBypass(client)
     return client:HasPrivilege(MARAUTH_DOORS_PRIV_BYPASS) == true
 end
 
---- Whether a player may lock and unlock the door. Only doors the system manages have keys; staff with the bypass privilege can still lock any door. Fires `CanPlayerLockDoor(client, door)`; return false to refuse.
+--- Whether a player may lock and unlock the door. Only doors the system manages have keys; staff with the bypass privilege can still lock any door. Fires `CanPlayerLockDoor(client, door)`: return false to refuse, true to allow it on any door, even a plain map door nobody holds keys to, or nothing to leave it to the keys. Hook it in a shared file, since the client asks the same question to show the lock prompt.
 ---@realm shared
 ---@param client Player
 ---@param door Entity
 ---@return boolean
 function DOORS:CanLock(client, door)
     if ( !self:IsDoor(door) or self:IsDisabled(door) ) then return false end
-    if ( hook.Run("CanPlayerLockDoor", client, door) == false ) then return false end
+
+    local result = hook.Run("CanPlayerLockDoor", client, door)
+    if ( result != nil ) then return result == true end
+
     if ( self:CanBypass(client) ) then return true end
 
     return self:IsManaged(door) and self:GetAccess(client, door) >= MARAUTH_DOOR_ACCESS_GUEST

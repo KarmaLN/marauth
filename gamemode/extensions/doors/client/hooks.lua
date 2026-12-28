@@ -17,13 +17,14 @@ function ADDON:GetEntityUseText(entity)
     return "+use", bLocked and "Open Door (Locked)" or "Open Door", bLocked and MARAUTH_COLOR_DOOR_LOCKED or MARAUTH_COLOR_WHITE
 end
 
---- Adds "ALT + E to Unlock" (or Lock) under the door prompt for anyone holding keys to the door, whatever weapon they have out. Plain map doors, neither ownable nor held by a faction or class, never show it.
+--- Adds "ALT + E to Unlock" (or Lock) under the door prompt for anyone holding keys to the door, whatever weapon they have out. Plain map doors, neither ownable nor held by a faction or class, only show it when a `CanPlayerLockDoor` hook allows the player, not to every member of staff who could lock them.
 ---@realm client
 ---@param entity Entity
 ---@return string|nil bind
 ---@return string|nil phrase
 function ADDON:GetEntityUseHint(entity)
-    if ( !DOORS:IsDoor(entity) or !DOORS:IsManaged(entity) or !DOORS:CanLock(marauth.client, entity) ) then return end
+    if ( !DOORS:IsDoor(entity) or !DOORS:CanLock(marauth.client, entity) ) then return end
+    if ( !DOORS:IsManaged(entity) and hook.Run("CanPlayerLockDoor", marauth.client, entity) != true ) then return end
 
     local useKey = input.LookupBinding("+use", true)
     if ( !useKey ) then return end

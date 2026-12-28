@@ -545,6 +545,7 @@ function DOORS:Apply(door)
     setVar(door, MARAUTH_DOORS_VAR_CLASSES, getSavedList(settings.classes))
     setVar(door, MARAUTH_DOORS_VAR_DISABLED, settings.disabled == true or nil)
     setVar(door, MARAUTH_DOORS_VAR_HIDDEN, settings.hidden == true or nil)
+    setVar(door, MARAUTH_DOORS_VAR_MAP_ID, door:MapCreationID())
 end
 
 --- Changes one saved setting of a door and replicates the result.
