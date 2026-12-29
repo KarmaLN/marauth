@@ -1,983 +1,697 @@
-local Material = Material
-local DisableClipping = DisableClipping
-local language = language
-local math = math
-local derma = derma
-local hook = hook
-local surface = surface
-local Color = Color
-local draw = draw
-
-ax.util:AddSound("ax.gui.menu.switch", "parallax/ui/pano_sub_menu.ogg", 0.1, 100, CHAN_STATIC)
-ax.util:AddSound("ax.gui.menu.return", "parallax/ui/pano_menu_return.ogg", 0.2, 100, CHAN_STATIC)
-ax.util:AddSound("ax.gui.menu.close", "parallax/ui/pano_menu_close.ogg", 0.2, 100, CHAN_STATIC)
-
-ax.util:AddSound("ax.gui.button.enter", "parallax/ui/pano_rollover.ogg", 0.2, 100, CHAN_STATIC)
-ax.util:AddSound("ax.gui.button.toggle", "parallax/ui/pano_toggle.ogg", 1, 100, CHAN_STATIC)
-ax.util:AddSound("ax.gui.button.click", "parallax/ui/pano_select.ogg", 1, 100, CHAN_STATIC)
-
-SKIN = {}
-SKIN.PrintName = "Parallax Dark Mode"
-SKIN.Author = "Parallax Framework"
-SKIN.DermaVersion = 1
-
--- Dark grey-scale color scheme
-SKIN.bg_alt1 = Color(25, 25, 25, 255)
-SKIN.bg_alt2 = Color(30, 30, 30, 255)
-SKIN.bg_color = Color(30, 30, 30, 255)
-SKIN.bg_color_bright = Color(45, 45, 45, 255)
-SKIN.bg_color_dark = Color(20, 20, 20, 255)
-SKIN.bg_color_sleep = Color(22, 22, 22, 255)
-SKIN.category_header_bg = Color(55, 55, 55, 255)
-SKIN.category_header_bg_closed = Color(40, 40, 40, 255)
-SKIN.colButtonBorder = Color(80, 80, 80, 255)
+--- Dark greyscale Derma skin for every stock control the framework does not draw itself: the spawnmenu and its spawnlists, the context menu, tool panels, property sheets, menus and plain `DFrame` windows. Adapted from the Parallax Framework's dark skin, see `THIRD_PARTY_NOTICES.md`.
+---
+--- Panels that set their own skin, such as the World Editor's, keep it. A schema or addon swaps this one out by returning another skin name from its own `ForceDermaSkin`.
+---@realm client
+ 
+--- Name the skin is registered under, for `derma.GetNamedSkin` and `Panel:SetSkin`.
+MARAUTH_SKIN_NAME = "Marauth"
+ 
+-- Corner radius, in pixels, of panels, tabs and headers.
+local RADIUS = 4
+ 
+-- Corner radius, in pixels, of small controls such as scroll grips and arrow buttons.
+local RADIUS_SMALL = 2
+ 
+-- Height of a `DFrame` title bar. Derma hardcodes it.
+local FRAME_HEADER_HEIGHT = 24
+ 
+-- Pixels an active tab reaches below the top edge of its property sheet. Derma hardcodes it.
+local TAB_OVERLAP = 8
+ 
+-- Width of the icon gutter in a menu that draws one.
+local MENU_COLUMN_WIDTH = 24
+ 
+-- Corners of each arrow as fractions of its size, listed clockwise because `surface.DrawPoly` culls anything else.
+local ARROWS = {
+    down = { 0, 0, 1, 0, 0.5, 1 },
+    up = { 0.5, 0, 1, 1, 0, 1 },
+    right = { 0, 0, 1, 0.5, 0, 1 },
+    left = { 1, 0, 1, 1, 0, 0.5 },
+}
+ 
+-- Vertices reused by every arrow, so painting one allocates nothing.
+local arrowVertices = { { x = 0, y = 0 }, { x = 0, y = 0 }, { x = 0, y = 0 } }
+ 
+local SKIN = {
+    PrintName = "Marauth Dark",
+    Author = "Parallax Framework, adapted for Marauth",
+    DermaVersion = 1,
+}
+ 
+SKIN.bg_alt1 = Color(25, 25, 25)
+SKIN.bg_alt2 = Color(30, 30, 30)
+SKIN.bg_color = Color(30, 30, 30)
+SKIN.bg_color_bright = Color(45, 45, 45)
+SKIN.bg_color_dark = Color(20, 20, 20)
+SKIN.bg_color_sleep = Color(22, 22, 22)
+SKIN.category_header_bg = Color(55, 55, 55)
+SKIN.category_header_bg_closed = Color(40, 40, 40)
+SKIN.frame_border = Color(80, 80, 80)
+SKIN.frame_header = Color(70, 70, 70)
+SKIN.frame_header_inactive = Color(45, 45, 45)
+SKIN.panel_transback = Color(30, 30, 30, 150)
+SKIN.tooltip = Color(60, 60, 60, 245)
+ 
+SKIN.control_color = Color(90, 90, 90)
+SKIN.control_color_active = Color(130, 130, 130)
+SKIN.control_color_bright = Color(160, 160, 160)
+SKIN.control_color_dark = Color(60, 60, 60)
+SKIN.control_color_highlight = Color(120, 120, 120)
+ 
+SKIN.control_bg_disabled = Color(25, 25, 25)
+SKIN.control_border_disabled = Color(60, 60, 60)
+SKIN.check_color = Color(220, 220, 220)
+SKIN.check_color_disabled = MARAUTH_COLOR_GRAY
+SKIN.checkbox_bg = Color(40, 40, 40)
+SKIN.checkbox_border = Color(90, 90, 90)
+SKIN.progress_color = Color(140, 140, 140)
+SKIN.scroll_track = Color(25, 25, 25)
+SKIN.selection_color = Color(90, 90, 90, 100)
+ 
+SKIN.window_close = Color(180, 60, 60, 200)
+SKIN.window_close_hover = Color(255, 80, 80)
+SKIN.window_close_down = Color(220, 50, 50)
+SKIN.window_close_disabled = Color(255, 100, 100, 50)
+ 
+SKIN.listview_alt = Color(28, 28, 28)
+SKIN.listview_hover = Color(65, 65, 65)
+SKIN.listview_selected = MARAUTH_COLOR_GRAY
+SKIN.combobox_selected = SKIN.listview_selected
+ 
+SKIN.tab_bg_active = SKIN.bg_color
+SKIN.tab_bg_inactive = Color(45, 45, 45)
+SKIN.tab_accent = MARAUTH_COLOR_GRAY_LIGHT
+ 
+SKIN.text_bright = MARAUTH_COLOR_WHITE
+SKIN.text_dark = Color(180, 180, 180)
+SKIN.text_highlight = Color(220, 220, 220)
+SKIN.text_normal = Color(240, 240, 240)
+ 
+SKIN.tree_bg_hover = Color(60, 60, 60)
+SKIN.tree_bg_normal = Color(30, 30, 30)
+SKIN.tree_bg_selected = MARAUTH_COLOR_GRAY
+ 
+SKIN.colButtonBorder = Color(80, 80, 80)
 SKIN.colButtonBorderHighlight = Color(140, 140, 140, 150)
 SKIN.colButtonBorderShadow = Color(0, 0, 0, 180)
-SKIN.colButtonText = Color(245, 245, 245, 255)
-SKIN.colButtonTextDisabled = Color(160, 160, 160, 255)
-SKIN.colCategoryText = Color(255, 255, 255, 255)
-SKIN.colCategoryTextInactive = Color(210, 210, 210, 255)
+SKIN.colButtonText = Color(245, 245, 245)
+SKIN.colButtonTextDisabled = Color(160, 160, 160)
+SKIN.colCategoryText = MARAUTH_COLOR_WHITE
+SKIN.colCategoryTextInactive = Color(210, 210, 210)
 SKIN.colCollapsibleCategory = Color(40, 40, 40, 200)
 SKIN.colMenuBG = Color(35, 35, 35, 245)
-SKIN.colMenuBorder = Color(80, 80, 80, 255)
+SKIN.colMenuBorder = Color(80, 80, 80)
+SKIN.colMenuColumn = Color(25, 25, 25)
+SKIN.colMenuHover = Color(60, 60, 60)
+SKIN.colMenuSpacer = Color(70, 70, 70)
 SKIN.colNumSliderNotch = Color(100, 100, 100, 150)
-SKIN.colNumberWangBG = Color(40, 40, 40, 255)
-SKIN.colPropertySheet = Color(40, 40, 40, 255)
+SKIN.colNumberWangBG = Color(40, 40, 40)
+SKIN.colPropertySheet = Color(40, 40, 40)
 SKIN.colTab = SKIN.colPropertySheet
-SKIN.colTabInactive = Color(30, 30, 30, 255)
+SKIN.colTabInactive = Color(30, 30, 30)
 SKIN.colTabShadow = Color(0, 0, 0, 200)
-SKIN.colTabText = Color(255, 255, 255, 255)
-SKIN.colTabTextInactive = Color(220, 220, 220, 255)
-SKIN.colTextEntryBG = Color(35, 35, 35, 255)
-SKIN.colTextEntryBorder = Color(80, 80, 80, 255)
-SKIN.colTextEntryText = Color(245, 245, 245, 255)
-SKIN.colTextEntryTextCursor = Color(220, 220, 220, 255)
-SKIN.colTextEntryTextHighlight = Color(130, 130, 130, 255)
-SKIN.colTextEntryTextPlaceholder = Color(170, 170, 170, 255)
-SKIN.combobox_selected = SKIN.listview_selected
-SKIN.control_color = Color(90, 90, 90, 255)
-SKIN.control_color_active = Color(130, 130, 130, 255)
-SKIN.control_color_bright = Color(160, 160, 160, 255)
-SKIN.control_color_dark = Color(60, 60, 60, 255)
-SKIN.control_color_highlight = Color(120, 120, 120, 255)
-SKIN.fontCategoryHeader = "ax.regular"
-SKIN.fontFrame = "ax.small"
-SKIN.fontTab = "ax.small"
-SKIN.frame_border = Color(80, 80, 80, 255)
-SKIN.listview_hover = Color(60, 60, 60, 255)
-SKIN.listview_selected = Color(100, 100, 100, 255)
-SKIN.panel_transback = Color(30, 30, 30, 150)
-SKIN.tab_bg_active = Color(80, 80, 80, 255)
-SKIN.tab_bg_inactive = Color(45, 45, 45, 255)
+SKIN.colTabText = MARAUTH_COLOR_WHITE
+SKIN.colTabTextInactive = Color(220, 220, 220)
+SKIN.colTextEntryBG = Color(35, 35, 35)
+SKIN.colTextEntryBorder = Color(80, 80, 80)
+SKIN.colTextEntryText = Color(245, 245, 245)
+SKIN.colTextEntryTextCursor = Color(220, 220, 220)
+SKIN.colTextEntryTextHighlight = Color(130, 130, 130)
+SKIN.colTextEntryTextPlaceholder = Color(170, 170, 170)
+ 
+SKIN.fontCategoryHeader = "marauth.ui.header"
+SKIN.fontFrame = "marauth.ui.body"
+SKIN.fontTab = "marauth.ui.body"
+ 
 SKIN.texGradientDown = Material("gui/gradient_down")
 SKIN.texGradientUp = Material("gui/gradient_up")
-SKIN.text_bright = Color(255, 255, 255, 255)
-SKIN.text_dark = Color(180, 180, 180, 255)
-SKIN.text_highlight = Color(220, 220, 220, 255)
-SKIN.text_normal = Color(240, 240, 240, 255)
-SKIN.tooltip = Color(60, 60, 60, 245)
-SKIN.tree_bg_hover = Color(60, 60, 60, 255)
-SKIN.tree_bg_normal = Color(30, 30, 30, 255)
-SKIN.tree_bg_selected = Color(100, 100, 100, 255)
-
--- Helper functions for drawing UI elements
-local function DrawBorderedBox(x, y, w, h, bg, border, borderSize)
-    borderSize = borderSize or 1
-    --ax.util:DrawBlur(0, x, y, w, h, color_white)
-    ax.render.Draw(0, x, y, w, h, Color(border.r, border.g, border.b, border.a))
-    ax.render.Draw(0, x + borderSize, y + borderSize, w - borderSize * 2, h - borderSize * 2, Color(bg.r, bg.g, bg.b, bg.a))
-end
-
-local function DrawRoundedBox(x, y, w, h, color, cornerRadius)
-    cornerRadius = cornerRadius or 4
-    --ax.util:DrawBlur(cornerRadius, x, y, w, h, color_white)
-    ax.render.Draw(cornerRadius, x, y, w, h, color)
-end
-
-local function DrawArrow(x, y, size, dir, color)
+ 
+-- Derma reads `Colours` for text, so `Button` holds label colours and `ButtonBG` the fills behind them.
+SKIN.Colours = {
+    Window = {
+        TitleActive = MARAUTH_COLOR_WHITE,
+        TitleInactive = Color(180, 180, 180),
+    },
+    Button = {
+        Normal = Color(245, 245, 245),
+        Hover = MARAUTH_COLOR_WHITE,
+        Down = MARAUTH_COLOR_WHITE,
+        Disabled = Color(130, 130, 130),
+    },
+    ButtonBG = {
+        Normal = Color(60, 60, 60),
+        Hover = Color(80, 80, 80),
+        Down = Color(90, 90, 90),
+        Disabled = Color(40, 40, 40),
+    },
+    Tab = {
+        Active = {
+            Normal = Color(245, 245, 245),
+            Hover = MARAUTH_COLOR_WHITE,
+            Down = MARAUTH_COLOR_WHITE,
+            Disabled = Color(140, 140, 140),
+        },
+        Inactive = {
+            Normal = Color(210, 210, 210),
+            Hover = Color(230, 230, 230),
+            Down = Color(240, 240, 240),
+            Disabled = Color(120, 120, 120),
+        },
+    },
+    Label = {
+        Default = Color(240, 240, 240),
+        Bright = MARAUTH_COLOR_WHITE,
+        Dark = Color(240, 240, 240),
+        Highlight = MARAUTH_COLOR_GRAY_LIGHT,
+    },
+    Tree = {
+        Lines = Color(120, 120, 120),
+        Normal = Color(220, 220, 220),
+        Hover = MARAUTH_COLOR_WHITE,
+        Selected = MARAUTH_COLOR_WHITE,
+    },
+    Properties = {
+        Border = Color(70, 70, 70),
+        Title = Color(245, 245, 245),
+        Line_Normal = Color(35, 35, 35),
+        Line_Hover = Color(60, 60, 60),
+        Line_Selected = Color(90, 90, 90),
+        Column_Normal = Color(35, 35, 35),
+        Column_Hover = Color(55, 55, 55),
+        Column_Selected = Color(80, 80, 80),
+        Column_Disabled = Color(25, 25, 25),
+        Label_Normal = Color(245, 245, 245),
+        Label_Hover = MARAUTH_COLOR_WHITE,
+        Label_Selected = MARAUTH_COLOR_WHITE,
+        Label_Disabled = Color(130, 130, 130),
+    },
+    Category = {
+        Header = MARAUTH_COLOR_WHITE,
+        Header_Closed = Color(210, 210, 210),
+        Line = {
+            Text = Color(245, 245, 245),
+            Text_Hover = MARAUTH_COLOR_WHITE,
+            Text_Selected = MARAUTH_COLOR_WHITE,
+            Text_Disabled = Color(130, 130, 130),
+            Button = Color(38, 38, 38),
+            Button_Hover = Color(60, 60, 60),
+            Button_Selected = Color(100, 100, 100),
+            Button_Disabled = Color(30, 30, 30),
+        },
+        LineAlt = {
+            Text = Color(245, 245, 245),
+            Text_Hover = MARAUTH_COLOR_WHITE,
+            Text_Selected = MARAUTH_COLOR_WHITE,
+            Text_Disabled = Color(130, 130, 130),
+            Button = Color(33, 33, 33),
+            Button_Hover = Color(60, 60, 60),
+            Button_Selected = Color(100, 100, 100),
+            Button_Disabled = Color(28, 28, 28),
+        },
+    },
+    TooltipText = Color(245, 245, 245),
+}
+ 
+local function DrawRect(x, y, w, h, color)
     surface.SetDrawColor(color.r, color.g, color.b, color.a)
-    local points = {}
-    if dir == "down" then
-        points = {
-            {
-                x = x,
-                y = y
-            },
-            {
-                x = x + size,
-                y = y
-            },
-            {
-                x = x + size / 2,
-                y = y + size
-            }
-        }
-    elseif dir == "up" then
-        points = {
-            {
-                x = x,
-                y = y + size
-            },
-            {
-                x = x + size,
-                y = y + size
-            },
-            {
-                x = x + size / 2,
-                y = y
-            }
-        }
-    elseif dir == "right" then
-        points = {
-            {
-                x = x,
-                y = y
-            },
-            {
-                x = x,
-                y = y + size
-            },
-            {
-                x = x + size,
-                y = y + size / 2
-            }
-        }
-    elseif dir == "left" then
-        points = {
-            {
-                x = x + size,
-                y = y
-            },
-            {
-                x = x + size,
-                y = y + size
-            },
-            {
-                x = x,
-                y = y + size / 2
-            }
-        }
-    end
-
-    surface.DrawPoly(points)
+    surface.DrawRect(x, y, w, h)
 end
-
-SKIN.Colours = {}
-SKIN.Colours.Button = {}
-SKIN.Colours.Button.Disabled = Color(50, 50, 50, 255)
-SKIN.Colours.Button.Down = Color(90, 90, 90, 255)
-SKIN.Colours.Button.Hover = Color(80, 80, 80, 255)
-SKIN.Colours.Button.Normal = Color(60, 60, 60, 255)
-
--- NOTE:
--- Derma uses SKIN.Colours.Button for button label text colors.
--- Keep a separate set for button backgrounds so we can brighten labels
--- without washing out fills.
-SKIN.Colours.ButtonBG = {}
-SKIN.Colours.ButtonBG.Disabled = SKIN.Colours.Button.Disabled
-SKIN.Colours.ButtonBG.Down = SKIN.Colours.Button.Down
-SKIN.Colours.ButtonBG.Hover = SKIN.Colours.Button.Hover
-SKIN.Colours.ButtonBG.Normal = SKIN.Colours.Button.Normal
-
--- Brightened button label text colors.
-SKIN.Colours.Button.Disabled = Color(170, 170, 170, 255)
-SKIN.Colours.Button.Down = Color(255, 255, 255, 255)
-SKIN.Colours.Button.Hover = Color(255, 255, 255, 255)
-SKIN.Colours.Button.Normal = Color(245, 245, 245, 255)
-SKIN.Colours.Category = {}
-SKIN.Colours.Category.Header = Color(255, 255, 255, 255)
-SKIN.Colours.Category.Header_Closed = Color(245, 245, 245, 255)
-SKIN.Colours.Category.Line = {}
-SKIN.Colours.Category.Line.Button = Color(60, 60, 60, 255)
-SKIN.Colours.Category.Line.Button_Disabled = Color(50, 50, 50, 255)
-SKIN.Colours.Category.Line.Button_Hover = Color(80, 80, 80, 255)
-SKIN.Colours.Category.Line.Button_Selected = Color(100, 100, 100, 255)
-SKIN.Colours.Category.Line.Text = Color(245, 245, 245, 255)
-SKIN.Colours.Category.Line.Text_Disabled = Color(170, 170, 170, 255)
-SKIN.Colours.Category.Line.Text_Hover = Color(255, 255, 255, 255)
-SKIN.Colours.Category.Line.Text_Selected = Color(255, 255, 255, 255)
-SKIN.Colours.Category.LineAlt = {}
-SKIN.Colours.Category.LineAlt.Button = Color(55, 55, 55, 255)
-SKIN.Colours.Category.LineAlt.Button_Disabled = Color(45, 45, 45, 255)
-SKIN.Colours.Category.LineAlt.Button_Hover = Color(75, 75, 75, 255)
-SKIN.Colours.Category.LineAlt.Button_Selected = Color(95, 95, 95, 255)
-SKIN.Colours.Category.LineAlt.Text = Color(245, 245, 245, 255)
-SKIN.Colours.Category.LineAlt.Text_Disabled = Color(170, 170, 170, 255)
-SKIN.Colours.Category.LineAlt.Text_Hover = Color(255, 255, 255, 255)
-SKIN.Colours.Category.LineAlt.Text_Selected = Color(255, 255, 255, 255)
-SKIN.Colours.Label = {}
-SKIN.Colours.Label.Bright = Color(255, 255, 255, 255)
-SKIN.Colours.Label.Dark = Color(240, 240, 240, 255)
-SKIN.Colours.Label.Default = Color(240, 240, 240, 255)
-SKIN.Colours.Label.Highlight = Color(200, 200, 200, 255)
-SKIN.Colours.Properties = {}
-SKIN.Colours.Properties.Border = Color(70, 70, 70, 255)
-SKIN.Colours.Properties.Column_Disabled = Color(25, 25, 25, 255)
-SKIN.Colours.Properties.Column_Hover = Color(55, 55, 55, 255)
-SKIN.Colours.Properties.Column_Normal = Color(35, 35, 35, 255)
-SKIN.Colours.Properties.Column_Selected = Color(80, 80, 80, 255)
-SKIN.Colours.Properties.Label_Disabled = Color(170, 170, 170, 255)
-SKIN.Colours.Properties.Label_Hover = Color(255, 255, 255, 255)
-SKIN.Colours.Properties.Label_Normal = Color(245, 245, 245, 255)
-SKIN.Colours.Properties.Label_Selected = Color(255, 255, 255, 255)
-SKIN.Colours.Properties.Line_Hover = Color(60, 60, 60, 255)
-SKIN.Colours.Properties.Line_Normal = Color(35, 35, 35, 255)
-SKIN.Colours.Properties.Line_Selected = Color(90, 90, 90, 255)
-SKIN.Colours.Properties.Title = Color(55, 55, 55, 255)
-SKIN.Colours.Tab = {}
-SKIN.Colours.Tab.Active = {}
-SKIN.Colours.Tab.Active.Disabled = Color(140, 140, 140, 255)
-SKIN.Colours.Tab.Active.Down = Color(255, 255, 255, 255)
-SKIN.Colours.Tab.Active.Hover = Color(255, 255, 255, 255)
-SKIN.Colours.Tab.Active.Normal = Color(245, 245, 245, 255)
-SKIN.Colours.Tab.Inactive = {}
-SKIN.Colours.Tab.Inactive.Disabled = Color(120, 120, 120, 255)
-SKIN.Colours.Tab.Inactive.Down = Color(240, 240, 240, 255)
-SKIN.Colours.Tab.Inactive.Hover = Color(230, 230, 230, 255)
-SKIN.Colours.Tab.Inactive.Normal = Color(210, 210, 210, 255)
-SKIN.Colours.TooltipText = Color(245, 245, 245, 255)
-SKIN.Colours.Tree = {}
-SKIN.Colours.Tree.Hover = Color(255, 255, 255, 255)
-SKIN.Colours.Tree.Lines = Color(120, 120, 120, 255)
-SKIN.Colours.Tree.Normal = Color(240, 240, 240, 255)
-SKIN.Colours.Tree.Selected = Color(200, 200, 200, 255)
-SKIN.Colours.Window = {}
-SKIN.Colours.Window.TitleActive = Color(110, 110, 110, 255)
-SKIN.Colours.Window.TitleInactive = Color(70, 70, 70, 255)
-
---[[---------------------------------------------------------
-	Panel
------------------------------------------------------------]]
-function SKIN:PaintPanel(panel, w, h)
-    if not panel.m_bBackground then return end
-    local bgColor = panel.m_bgColor or self.bg_color
-    DrawRoundedBox(0, 0, w, h, bgColor, 4)
-end
-
---[[---------------------------------------------------------
-	EditablePanel
------------------------------------------------------------]]
-function SKIN:PaintEditablePanel(panel, w, h)
-    if not panel.m_bBackground then return end
-    local bgColor = panel.m_bgColor or self.bg_color
-    DrawRoundedBox(0, 0, w, h, bgColor, 4)
-end
-
---[[---------------------------------------------------------
-	Panel Shadow
------------------------------------------------------------]]
-function SKIN:PaintShadow(panel, w, h)
-    local shadowColor = Color(0, 0, 0, 80)
-    DrawRoundedBox(0, 0, w, h, shadowColor, 4)
-end
-
---[[---------------------------------------------------------
-	Frame
------------------------------------------------------------]]
-function SKIN:PaintFrame(panel, w, h)
-    if panel.m_bPaintShadow then
-        local wasEnabled = DisableClipping(true)
-        local shadowColor = Color(0, 0, 0, 100)
-        for i = 1, 4 do
-            surface.SetDrawColor(shadowColor.r, shadowColor.g, shadowColor.b, shadowColor.a / i)
-            surface.DrawOutlinedRect(-i, -i, w + i * 2, h + i * 2, i)
-        end
-
-        DisableClipping(wasEnabled)
-    end
-
-    local titleCol = panel:HasHierarchicalFocus() and self.Colours.Window.TitleActive or self.Colours.Window.TitleInactive
-    DrawBorderedBox(0, 0, w, h, self.bg_color, self.frame_border, 1)
-    DrawRoundedBox(1, 1, w - 2, 24, titleCol, 0)
-end
-
---[[---------------------------------------------------------
-	Button
------------------------------------------------------------]]
-function SKIN:PaintButton(panel, w, h)
-    if not panel.m_bBackground then return end
-    local col
-    if panel.Depressed or panel:IsSelected() or panel:GetToggle() then
-        col = self.Colours.ButtonBG.Down
-    elseif not panel:IsEnabled() then
-        col = self.Colours.ButtonBG.Disabled
-    elseif panel.Hovered then
-        col = self.Colours.ButtonBG.Hover
-    else
-        col = self.Colours.ButtonBG.Normal
-    end
-
-    DrawBorderedBox(0, 0, w, h, col, self.colButtonBorder, 1)
-end
-
---[[---------------------------------------------------------
-	Tree
------------------------------------------------------------]]
-function SKIN:PaintTree(panel, w, h)
-    if not panel.m_bBackground then return end
-    local bgColor = panel.m_bgColor or self.tree_bg_normal
-    DrawRoundedBox(0, 0, w, h, bgColor, 4)
-end
-
---[[---------------------------------------------------------
-	CheckBox
------------------------------------------------------------]]
-function SKIN:PaintCheckBox(panel, w, h)
-    local enabled = panel:IsEnabled()
-    local checked = panel:GetChecked()
-    local bg = enabled and Color(40, 40, 40, 255) or Color(25, 25, 25, 255)
-    local border = enabled and Color(90, 90, 90, 255) or Color(60, 60, 60, 255)
-    DrawBorderedBox(0, 0, w, h, bg, border, 1)
-    if checked then
-        local checkColor = enabled and Color(160, 160, 160, 255) or Color(100, 100, 100, 255)
-        surface.SetDrawColor(checkColor.r, checkColor.g, checkColor.b, checkColor.a)
-        surface.DrawLine(3, h / 2, w / 2, h - 3)
-        surface.DrawLine(w / 2, h - 3, w - 3, 3)
-        surface.DrawLine(4, h / 2, w / 2 + 1, h - 3)
-        surface.DrawLine(w / 2 + 1, h - 3, w - 2, 3)
-    end
-end
-
---[[---------------------------------------------------------
-	RadioButton
------------------------------------------------------------]]
-function SKIN:PaintRadioButton(panel, w, h)
-    local enabled = panel:IsEnabled()
-    local checked = panel:GetChecked()
-    local bg = enabled and Color(40, 40, 40, 255) or Color(25, 25, 25, 255)
-    local border = enabled and Color(90, 90, 90, 255) or Color(60, 60, 60, 255)
+ 
+local function DrawBorderedRect(x, y, w, h, color, border)
+    DrawRect(x, y, w, h, color)
     surface.SetDrawColor(border.r, border.g, border.b, border.a)
-    draw.NoTexture()
-    surface.DrawCircle(w / 2, h / 2, w / 2, border.r, border.g, border.b, border.a)
-    surface.SetDrawColor(bg.r, bg.g, bg.b, bg.a)
-    surface.DrawCircle(w / 2, h / 2, w / 2 - 1, bg.r, bg.g, bg.b, bg.a)
-    if checked then
-        local checkColor = enabled and Color(160, 160, 160, 255) or Color(100, 100, 100, 255)
-        surface.SetDrawColor(checkColor.r, checkColor.g, checkColor.b, checkColor.a)
-        surface.DrawCircle(w / 2, h / 2, w / 2 - 3, checkColor.r, checkColor.g, checkColor.b, checkColor.a)
-    end
+    surface.DrawOutlinedRect(x, y, w, h, 1)
 end
-
---[[---------------------------------------------------------
-	ExpandButton
------------------------------------------------------------]]
-function SKIN:PaintExpandButton(panel, w, h)
-    local col = self.text_normal
-    if not panel:GetExpanded() then
-        DrawArrow(w / 2 - 4, h / 2 - 4, 8, "right", col)
-    else
-        DrawArrow(w / 2 - 4, h / 2 - 4, 8, "down", col)
-    end
-end
-
---[[---------------------------------------------------------
-	TextEntry
------------------------------------------------------------]]
-function SKIN:PaintTextEntry(panel, w, h)
-    if panel.m_bBackground then
-        local bg, border
-        if not panel:IsEnabled() then
-            bg = Color(25, 25, 25, 255)
-            border = Color(60, 60, 60, 255)
-        elseif panel:HasFocus() then
-            bg = self.colTextEntryBG
-            border = self.control_color_active
-        else
-            bg = self.colTextEntryBG
-            border = self.colTextEntryBorder
-        end
-
-        DrawBorderedBox(0, 0, w, h, bg, border, 1)
-    end
-
-    -- Placeholder text handling
-    if panel.GetPlaceholderText and panel.GetPlaceholderColor and panel:GetPlaceholderText() and panel:GetPlaceholderText():Trim() != "" and panel:GetPlaceholderColor() and (not panel:GetText() or panel:GetText() == "") then
-        local oldText = panel:GetText()
-        local str = panel:GetPlaceholderText()
-        if str:StartsWith("#") then str = str:sub(2) end
-        str = language.GetPhrase(str)
-        panel:SetText(str)
-        panel:DrawTextEntryText(panel:GetPlaceholderColor(), panel:GetHighlightColor(), panel:GetCursorColor())
-        panel:SetText(oldText)
+ 
+-- Fills a rounded box, multiplied by `tint` when there is one. Stock Derma tints its light textures the same way, so a near-white background colour chosen for the default skin stays dark here.
+local function DrawTintedBox(w, h, color, tint)
+    if ( !tint ) then
+        marauth.render.Draw(RADIUS, 0, 0, w, h, color)
         return
     end
-
+ 
+    marauth.render.Rect(0, 0, w, h):Rad(RADIUS):Color(color.r * tint.r / 255, color.g * tint.g / 255, color.b * tint.b / 255, color.a * tint.a / 255):Draw()
+end
+ 
+local function DrawArrow(direction, cx, cy, size, color)
+    local corners = ARROWS[direction]
+    local x = math.floor(cx - size / 2)
+    local y = math.floor(cy - size / 2)
+ 
+    for i = 1, 3 do
+        local vertex = arrowVertices[i]
+        vertex.x = x + corners[i * 2 - 1] * size
+        vertex.y = y + corners[i * 2] * size
+    end
+ 
+    surface.SetDrawColor(color.r, color.g, color.b, color.a)
+    draw.NoTexture()
+    surface.DrawPoly(arrowVertices)
+end
+ 
+local function DrawCheck(x, y, w, h, color)
+    local midX = math.floor(x + w * 0.42)
+    local bottom = math.floor(y + h - 4)
+    local left = math.floor(x + 3)
+    local right = math.floor(x + w - 4)
+    local middle = math.floor(y + h / 2)
+    local top = math.floor(y + 3)
+ 
+    surface.SetDrawColor(color.r, color.g, color.b, color.a)
+ 
+    for offset = 0, 1 do
+        surface.DrawLine(left, middle - offset, midX, bottom - offset)
+        surface.DrawLine(midX, bottom - offset, right, top - offset)
+    end
+end
+ 
+local function DrawRadio(skin, x, y, size, bChecked, bEnabled)
+    local cx, cy = x + size / 2, y + size / 2
+ 
+    marauth.render.DrawCircle(cx, cy, size, bEnabled and skin.checkbox_bg or skin.control_bg_disabled)
+    marauth.render.DrawCircleOutlined(cx, cy, size, bEnabled and skin.checkbox_border or skin.control_border_disabled, 1)
+ 
+    if ( bChecked ) then
+        marauth.render.DrawCircle(cx, cy, math.max(4, size - 8), bEnabled and skin.check_color or skin.check_color_disabled)
+    end
+end
+ 
+-- The fill for a control in its current state. `bHeld` marks a control that reads as pressed for a reason beyond the mouse, such as a toggled button.
+local function GetFace(skin, panel, bHeld)
+    local faces = skin.Colours.ButtonBG
+ 
+    if ( bHeld or panel.Depressed ) then return faces.Down end
+    if ( !panel:IsEnabled() ) then return faces.Disabled end
+    if ( panel.Hovered ) then return faces.Hover end
+ 
+    return faces.Normal
+end
+ 
+local function DrawArrowButton(skin, panel, w, h, direction)
+    if ( !panel.m_bBackground ) then return end
+ 
+    marauth.render.Draw(RADIUS_SMALL, 0, 0, w, h, GetFace(skin, panel, panel:IsSelected()))
+    DrawArrow(direction, w / 2, h / 2, 6, panel:IsEnabled() and skin.text_normal or skin.check_color_disabled)
+end
+ 
+function SKIN:PaintPanel(panel, w, h)
+    if ( !panel.m_bBackground ) then return end
+ 
+    marauth.render.Draw(RADIUS, 0, 0, w, h, panel.m_bgColor or self.bg_color)
+end
+ 
+function SKIN:PaintShadow(_, w, h)
+    marauth.render.Draw(RADIUS, 0, 0, w, h, MARAUTH_COLOR_BLACK_30)
+end
+ 
+function SKIN:PaintFrame(panel, w, h)
+    if ( panel.m_bPaintShadow ) then
+        marauth.render.DrawShadows(0, 0, 0, w, h, MARAUTH_COLOR_BLACK_50, 8, 16)
+    end
+ 
+    DrawBorderedRect(0, 0, w, h, self.bg_color, self.frame_border)
+    DrawRect(1, 1, w - 2, FRAME_HEADER_HEIGHT - 1, panel:HasHierarchicalFocus() and self.frame_header or self.frame_header_inactive)
+end
+ 
+function SKIN:PaintButton(panel, w, h)
+    if ( !panel.m_bBackground ) then return end
+ 
+    DrawBorderedRect(0, 0, w, h, GetFace(self, panel, panel:IsSelected() or panel:GetToggle()), self.colButtonBorder)
+end
+ 
+function SKIN:PaintTree(panel, w, h)
+    if ( !panel.m_bBackground ) then return end
+ 
+    DrawTintedBox(w, h, self.tree_bg_normal, panel.m_bgColor)
+end
+ 
+function SKIN:PaintCheckBox(panel, w, h)
+    local bEnabled = panel:IsEnabled()
+ 
+    DrawBorderedRect(0, 0, w, h, bEnabled and self.checkbox_bg or self.control_bg_disabled, bEnabled and self.checkbox_border or self.control_border_disabled)
+ 
+    if ( panel:GetChecked() ) then
+        DrawCheck(0, 0, w, h, bEnabled and self.check_color or self.check_color_disabled)
+    end
+end
+ 
+function SKIN:PaintRadioButton(panel, w, h)
+    DrawRadio(self, 0, 0, math.min(w, h), panel:GetChecked(), panel:IsEnabled())
+end
+ 
+function SKIN:PaintExpandButton(panel, w, h)
+    DrawArrow(panel:GetExpanded() and "down" or "right", w / 2, h / 2, 8, self.text_normal)
+end
+ 
+function SKIN:PaintTextEntry(panel, w, h)
+    if ( panel.m_bBackground ) then
+        if ( !panel:IsEnabled() ) then
+            DrawBorderedRect(0, 0, w, h, self.control_bg_disabled, self.control_border_disabled)
+        else
+            DrawBorderedRect(0, 0, w, h, self.colTextEntryBG, panel:HasFocus() and self.control_color_active or self.colTextEntryBorder)
+        end
+    end
+ 
+    local text = panel:GetText()
+    local placeholder = panel.GetPlaceholderText and panel:GetPlaceholderText()
+    local placeholderColor = panel.GetPlaceholderColor and panel:GetPlaceholderColor()
+ 
+    if ( ( !text or text == "" ) and placeholderColor and isstring(placeholder) and string.Trim(placeholder) != "" ) then
+        if ( string.StartsWith(placeholder, "#") ) then
+            placeholder = string.sub(placeholder, 2)
+        end
+ 
+        panel:SetText(language.GetPhrase(placeholder))
+        panel:DrawTextEntryText(placeholderColor, panel:GetHighlightColor(), panel:GetCursorColor())
+        panel:SetText(text or "")
+ 
+        return
+    end
+ 
     panel:DrawTextEntryText(panel:GetTextColor(), panel:GetHighlightColor(), panel:GetCursorColor())
 end
-
---[[---------------------------------------------------------
-	Menu
------------------------------------------------------------]]
+ 
 function SKIN:PaintMenu(panel, w, h)
-    DrawBorderedBox(0, 0, w, h, self.colMenuBG, self.colMenuBorder, 1)
+    DrawBorderedRect(0, 0, w, h, self.colMenuBG, self.colMenuBorder)
+ 
+    if ( panel:GetDrawColumn() ) then
+        DrawRect(1, 1, MENU_COLUMN_WIDTH, h - 2, self.colMenuColumn)
+    end
 end
-
---[[---------------------------------------------------------
-	Menu Spacer
------------------------------------------------------------]]
-function SKIN:PaintMenuSpacer(panel, w, h)
-    surface.SetDrawColor(70, 70, 70, 255)
-    surface.DrawRect(0, 0, w, h)
+ 
+function SKIN:PaintMenuSpacer(_, w, h)
+    DrawRect(0, 0, w, h, self.colMenuSpacer)
 end
-
---[[---------------------------------------------------------
-	MenuOption
------------------------------------------------------------]]
+ 
 function SKIN:PaintMenuOption(panel, w, h)
-    if panel.m_bBackground and not panel:IsEnabled() then
-        surface.SetDrawColor(0, 0, 0, 80)
-        surface.DrawRect(0, 0, w, h)
-    end
-
-    if panel.m_bBackground and panel:IsEnabled() and (panel.Hovered or panel.Highlight) then
-        surface.SetDrawColor(60, 60, 60, 255)
-        surface.DrawRect(0, 0, w, h)
-    end
-
-    if panel:GetRadio() then
-        self:PaintRadioButton({
-            GetChecked = function() return panel:GetChecked() end,
-            IsEnabled = function() return panel:IsEnabled() end
-        }, 15, 15)
-    else
-        if panel:GetChecked() then
-            local checkColor = panel:IsEnabled() and Color(160, 160, 160, 255) or Color(100, 100, 100, 255)
-            surface.SetDrawColor(checkColor.r, checkColor.g, checkColor.b, checkColor.a)
-            surface.DrawLine(5 + 3, h / 2, 5 + 7, h / 2 + 4)
-            surface.DrawLine(5 + 7, h / 2 + 4, 5 + 12, h / 2 - 4)
+    local bEnabled = panel:IsEnabled()
+ 
+    if ( panel.m_bBackground ) then
+        if ( !bEnabled ) then
+            DrawRect(0, 0, w, h, MARAUTH_COLOR_BLACK_30)
+        elseif ( panel.Hovered or panel.Highlight ) then
+            DrawRect(0, 0, w, h, self.colMenuHover)
         end
     end
+ 
+    local y = math.floor(h / 2 - 7)
+ 
+    if ( panel:GetRadio() ) then
+        DrawRadio(self, 5, y, 15, panel:GetChecked(), bEnabled)
+    elseif ( panel:GetChecked() ) then
+        DrawCheck(5, y, 15, 15, bEnabled and self.check_color or self.check_color_disabled)
+    end
 end
-
---[[---------------------------------------------------------
-	MenuRightArrow
------------------------------------------------------------]]
-function SKIN:PaintMenuRightArrow(panel, w, h)
-    DrawArrow(w / 2 - 3, h / 2 - 3, 6, "right", self.text_normal)
+ 
+function SKIN:PaintMenuRightArrow(_, w, h)
+    DrawArrow("right", w / 2, h / 2, 6, self.text_normal)
 end
-
---[[---------------------------------------------------------
-	PropertySheet
------------------------------------------------------------]]
+ 
 function SKIN:PaintPropertySheet(panel, w, h)
-    local ActiveTab = panel:GetActiveTab()
-    local Offset = 0
-    if ActiveTab then Offset = ActiveTab:GetTall() - 8 end
-    DrawBorderedBox(0, Offset, w, h - Offset, self.bg_color, self.frame_border, 1)
+    local activeTab = panel:GetActiveTab()
+    local offset = IsValid(activeTab) and activeTab:GetTall() - TAB_OVERLAP or 0
+ 
+    DrawBorderedRect(0, offset, w, h - offset, self.bg_color, self.frame_border)
 end
-
---[[---------------------------------------------------------
-	Tab
------------------------------------------------------------]]
+ 
 function SKIN:PaintTab(panel, w, h)
-    if panel:IsActive() then return self:PaintActiveTab(panel, w, h) end
-    DrawRoundedBox(0, 0, w, h, self.tab_bg_inactive, 4)
-end
-
-function SKIN:PaintActiveTab(panel, w, h)
-    DrawRoundedBox(0, 0, w, h, self.tab_bg_active, 4)
-end
-
---[[---------------------------------------------------------
-	Window Control Buttons
------------------------------------------------------------]]
-function SKIN:PaintWindowCloseButton(panel, w, h)
-    if not panel.m_bBackground then return end
-    local col
-    if not panel:IsEnabled() then
-        col = Color(255, 100, 100, 50)
-    elseif panel.Depressed or panel:IsSelected() then
-        col = Color(220, 50, 50, 255)
-    elseif panel.Hovered then
-        col = Color(255, 80, 80, 255)
-    else
-        col = Color(180, 60, 60, 200)
-    end
-
-    DrawRoundedBox(0, 0, w, h, col, 2)
-    surface.SetDrawColor(255, 255, 255, 255)
-    surface.DrawLine(w / 4, h / 4, w - w / 4, h - h / 4)
-    surface.DrawLine(w - w / 4, h / 4, w / 4, h - h / 4)
-end
-
-function SKIN:PaintWindowMinimizeButton(panel, w, h)
-    if not panel.m_bBackground then return end
-    local col
-    if not panel:IsEnabled() then
-        col = self.Colours.ButtonBG.Disabled
-    elseif panel.Depressed or panel:IsSelected() then
-        col = self.Colours.ButtonBG.Down
-    elseif panel.Hovered then
-        col = self.Colours.ButtonBG.Hover
-    else
-        col = self.Colours.ButtonBG.Normal
-    end
-
-    DrawRoundedBox(0, 0, w, h, col, 2)
-    surface.SetDrawColor(255, 255, 255, 255)
-    surface.DrawRect(w / 4, h - h / 3, w - w / 2, 2)
-end
-
-function SKIN:PaintWindowMaximizeButton(panel, w, h)
-    if not panel.m_bBackground then return end
-    local col
-    if not panel:IsEnabled() then
-        col = self.Colours.ButtonBG.Disabled
-    elseif panel.Depressed or panel:IsSelected() then
-        col = self.Colours.ButtonBG.Down
-    elseif panel.Hovered then
-        col = self.Colours.ButtonBG.Hover
-    else
-        col = self.Colours.ButtonBG.Normal
-    end
-
-    DrawRoundedBox(0, 0, w, h, col, 2)
-    surface.SetDrawColor(255, 255, 255, 255)
-    surface.DrawOutlinedRect(w / 4, h / 4, w - w / 2, h - h / 2, 1)
-end
-
---[[---------------------------------------------------------
-	VScrollBar
------------------------------------------------------------]]
-function SKIN:PaintVScrollBar(panel, w, h)
-    DrawRoundedBox(0, 0, w, h, Color(25, 25, 25, 255), 2)
-end
-
---[[---------------------------------------------------------
-	HScrollBar
------------------------------------------------------------]]
-function SKIN:PaintHScrollBar(panel, w, h)
-    DrawRoundedBox(0, 0, w, h, Color(25, 25, 25, 255), 2)
-end
-
---[[---------------------------------------------------------
-	ScrollBarGrip
------------------------------------------------------------]]
-function SKIN:PaintScrollBarGrip(panel, w, h)
-    local col
-    if not panel:IsEnabled() then
-        col = self.Colours.ButtonBG.Disabled
-    elseif panel.Depressed then
-        col = self.Colours.ButtonBG.Down
-    elseif panel.Hovered then
-        col = self.Colours.ButtonBG.Hover
-    else
-        col = self.Colours.ButtonBG.Normal
-    end
-
-    DrawRoundedBox(0, 0, w, h, col, 2)
-end
-
---[[---------------------------------------------------------
-	Scroller Button Down
------------------------------------------------------------]]
-function SKIN:PaintButtonDown(panel, w, h)
-    if not panel.m_bBackground then return end
-    local col
-    if panel.Depressed or panel:IsSelected() then
-        col = self.Colours.ButtonBG.Down
-    elseif not panel:IsEnabled() then
-        col = self.Colours.ButtonBG.Disabled
-    elseif panel.Hovered then
-        col = self.Colours.ButtonBG.Hover
-    else
-        col = self.Colours.ButtonBG.Normal
-    end
-
-    DrawRoundedBox(0, 0, w, h, col, 2)
-    DrawArrow(w / 2 - 3, h / 2 - 3, 6, "down", self.text_normal)
-end
-
---[[---------------------------------------------------------
-	Scroller Button Up
------------------------------------------------------------]]
-function SKIN:PaintButtonUp(panel, w, h)
-    if not panel.m_bBackground then return end
-    local col
-    if panel.Depressed or panel:IsSelected() then
-        col = self.Colours.ButtonBG.Down
-    elseif not panel:IsEnabled() then
-        col = self.Colours.ButtonBG.Disabled
-    elseif panel.Hovered then
-        col = self.Colours.ButtonBG.Hover
-    else
-        col = self.Colours.ButtonBG.Normal
-    end
-
-    DrawRoundedBox(0, 0, w, h, col, 2)
-    DrawArrow(w / 2 - 3, h / 2 - 3, 6, "up", self.text_normal)
-end
-
---[[---------------------------------------------------------
-	Scroller Button Left
------------------------------------------------------------]]
-function SKIN:PaintButtonLeft(panel, w, h)
-    if not panel.m_bBackground then return end
-    local col
-    if panel.Depressed or panel:IsSelected() then
-        col = self.Colours.ButtonBG.Down
-    elseif not panel:IsEnabled() then
-        col = self.Colours.ButtonBG.Disabled
-    elseif panel.Hovered then
-        col = self.Colours.ButtonBG.Hover
-    else
-        col = self.Colours.ButtonBG.Normal
-    end
-
-    DrawRoundedBox(0, 0, w, h, col, 2)
-    DrawArrow(w / 2 - 3, h / 2 - 3, 6, "left", self.text_normal)
-end
-
---[[---------------------------------------------------------
-	Scroller Button Right
------------------------------------------------------------]]
-function SKIN:PaintButtonRight(panel, w, h)
-    if not panel.m_bBackground then return end
-    local col
-    if panel.Depressed or panel:IsSelected() then
-        col = self.Colours.ButtonBG.Down
-    elseif not panel:IsEnabled() then
-        col = self.Colours.ButtonBG.Disabled
-    elseif panel.Hovered then
-        col = self.Colours.ButtonBG.Hover
-    else
-        col = self.Colours.ButtonBG.Normal
-    end
-
-    DrawRoundedBox(0, 0, w, h, col, 2)
-    DrawArrow(w / 2 - 3, h / 2 - 3, 6, "right", self.text_normal)
-end
-
---[[---------------------------------------------------------
-	ComboDownArrow
------------------------------------------------------------]]
-function SKIN:PaintComboDownArrow(panel, w, h)
-    local col
-    if not panel.ComboBox:IsEnabled() then
-        col = self.Colours.ButtonBG.Disabled
-    elseif panel.ComboBox.Depressed or panel.ComboBox:IsMenuOpen() then
-        col = self.Colours.ButtonBG.Down
-    elseif panel.ComboBox.Hovered then
-        col = self.Colours.ButtonBG.Hover
-    else
-        col = self.Colours.ButtonBG.Normal
-    end
-
-    DrawRoundedBox(0, 0, w, h, col, 0)
-    DrawArrow(w / 2 - 4, h / 2 - 2, 8, "down", self.text_normal)
-end
-
---[[---------------------------------------------------------
-	ComboBox
------------------------------------------------------------]]
-function SKIN:PaintComboBox(panel, w, h)
-    local bg, border
-    if not panel:IsEnabled() then
-        bg = Color(25, 25, 25, 255)
-        border = Color(60, 60, 60, 255)
-    elseif panel.Depressed or panel:IsMenuOpen() then
-        bg = self.colTextEntryBG
-        border = self.control_color_active
-    elseif panel.Hovered then
-        bg = self.colTextEntryBG
-        border = self.control_color_highlight
-    else
-        bg = self.colTextEntryBG
-        border = self.colTextEntryBorder
-    end
-
-    DrawBorderedBox(0, 0, w, h, bg, border, 1)
-end
-
---[[---------------------------------------------------------
-	ListBox
------------------------------------------------------------]]
-function SKIN:PaintListBox(panel, w, h)
-    DrawBorderedBox(0, 0, w, h, self.bg_color_dark, self.colTextEntryBorder, 1)
-end
-
---[[---------------------------------------------------------
-	NumberUp
------------------------------------------------------------]]
-function SKIN:PaintNumberUp(panel, w, h)
-    local col
-    if not panel:IsEnabled() then
-        col = self.Colours.ButtonBG.Disabled
-    elseif panel.Depressed then
-        col = self.Colours.ButtonBG.Down
-    elseif panel.Hovered then
-        col = self.Colours.ButtonBG.Hover
-    else
-        col = self.Colours.ButtonBG.Normal
-    end
-
-    DrawRoundedBox(0, 0, w, h, col, 2)
-    DrawArrow(w / 2 - 3, h / 2 - 2, 6, "up", self.text_normal)
-end
-
---[[---------------------------------------------------------
-	NumberDown
------------------------------------------------------------]]
-function SKIN:PaintNumberDown(panel, w, h)
-    local col
-    if not panel:IsEnabled() then
-        col = self.Colours.ButtonBG.Disabled
-    elseif panel.Depressed then
-        col = self.Colours.ButtonBG.Down
-    elseif panel.Hovered then
-        col = self.Colours.ButtonBG.Hover
-    else
-        col = self.Colours.ButtonBG.Normal
-    end
-
-    DrawRoundedBox(0, 0, w, h, col, 2)
-    DrawArrow(w / 2 - 3, h / 2 - 1, 6, "down", self.text_normal)
-end
-
-function SKIN:PaintTreeNode(panel, w, h)
-    if not panel.m_bDrawLines then return end
-    local skinColor = self.Colours.Tree.Lines
-    surface.SetDrawColor(skinColor.r, skinColor.g, skinColor.b, skinColor.a)
-    if panel.m_bLastChild then
-        surface.DrawRect(9, 0, 1, 7)
-        surface.DrawRect(9, 7, 9, 1)
-    else
-        surface.DrawRect(9, 0, 1, h)
-        surface.DrawRect(9, 7, 9, 1)
-    end
-end
-
-function SKIN:PaintTreeNodeButton(panel, w, h)
-    if not panel.m_bSelected then return end
-    local panelW, _ = panel:GetTextSize()
-    surface.SetDrawColor(90, 90, 90, 100)
-    surface.DrawRect(38, 0, panelW + 6, h)
-end
-
-function SKIN:PaintSelection(panel, w, h)
-    surface.SetDrawColor(90, 90, 90, 100)
-    surface.DrawRect(0, 0, w, h)
-end
-
-function SKIN:PaintSliderKnob(panel, w, h)
-    local col
-    if not panel:IsEnabled() then
-        col = self.Colours.ButtonBG.Disabled
-    elseif panel.Depressed then
-        col = self.Colours.ButtonBG.Down
-    elseif panel.Hovered then
-        col = self.Colours.ButtonBG.Hover
-    else
-        col = self.Colours.ButtonBG.Normal
-    end
-
-    DrawRoundedBox(0, 0, w, h, col, 3)
-end
-
-local function PaintNotches(x, y, w, h, num)
-    if not num then return end
-    local space = w / num
-    if space < 2 then
-        space = 2
-        num = w / space
-    end
-
-    for i = 0, math.ceil(num) do
-        surface.DrawRect(x + i * space, y + 4, 1, 5)
-    end
-end
-
-function SKIN:PaintNumSlider(panel, w, h)
-    local notchColor = panel:GetNotchColor()
-    surface.SetDrawColor(notchColor.r, notchColor.g, notchColor.b, notchColor.a)
-    surface.DrawRect(8, h / 2 - 1, w - 15, 1)
-    PaintNotches(8, h / 2 - 1, w - 16, 1, panel:GetNotches())
-end
-
-function SKIN:PaintProgress(panel, w, h)
-    DrawBorderedBox(0, 0, w, h, self.bg_color_dark, self.frame_border, 1)
-    local progressCol = Color(140, 140, 140, 255)
-    DrawRoundedBox(2, 2, (w - 4) * panel:GetFraction(), h - 4, progressCol, 2)
-end
-
-function SKIN:PaintCollapsibleCategory(panel, w, h)
-    if h <= panel:GetHeaderHeight() then
-        DrawRoundedBox(0, 0, w, h, self.category_header_bg, 4)
-        if not panel:GetExpanded() then DrawArrow(w - 14, h / 2 - 4, 8, "down", self.text_normal) end
+    if ( panel:IsActive() ) then
+        self:PaintActiveTab(panel, w, h)
         return
     end
-
-    DrawRoundedBox(0, 0, w, panel:GetHeaderHeight(), self.category_header_bg, 4)
-    DrawRoundedBox(0, panel:GetHeaderHeight(), w, h - panel:GetHeaderHeight(), self.bg_color, 0)
+ 
+    marauth.render.Draw(RADIUS, 0, 0, w, h, self.tab_bg_inactive, marauth.render.NO_BL + marauth.render.NO_BR)
 end
-
+ 
+function SKIN:PaintActiveTab(_, w, h)
+    local tall = h - TAB_OVERLAP + 1
+ 
+    marauth.render.Draw(RADIUS, 0, 0, w, tall, self.frame_border, marauth.render.NO_BL + marauth.render.NO_BR)
+    marauth.render.Draw(RADIUS, 1, 1, w - 2, tall - 1, self.tab_bg_active, marauth.render.NO_BL + marauth.render.NO_BR)
+    DrawRect(RADIUS, 0, w - RADIUS * 2, 1, self.tab_accent)
+end
+ 
+function SKIN:PaintWindowCloseButton(panel, w, h)
+    if ( !panel.m_bBackground ) then return end
+ 
+    local color = self.window_close
+ 
+    if ( !panel:IsEnabled() ) then
+        color = self.window_close_disabled
+    elseif ( panel.Depressed or panel:IsSelected() ) then
+        color = self.window_close_down
+    elseif ( panel.Hovered ) then
+        color = self.window_close_hover
+    end
+ 
+    marauth.render.Draw(RADIUS_SMALL, 0, 0, w, h, color)
+ 
+    local size = math.floor(math.min(w, h) * 0.6)
+    if ( marauth.glyph:DrawCentered("x", w / 2, h / 2, size, MARAUTH_COLOR_WHITE) ) then return end
+ 
+    local left, top = math.floor(( w - size ) / 2), math.floor(( h - size ) / 2)
+    surface.SetDrawColor(MARAUTH_COLOR_WHITE)
+    surface.DrawLine(left, top, left + size, top + size)
+    surface.DrawLine(left + size, top, left, top + size)
+end
+ 
+function SKIN:PaintWindowMinimizeButton(panel, w, h)
+    if ( !panel.m_bBackground ) then return end
+ 
+    local size = math.floor(math.min(w, h) * 0.5)
+ 
+    marauth.render.Draw(RADIUS_SMALL, 0, 0, w, h, GetFace(self, panel, panel:IsSelected()))
+    DrawRect(math.floor(( w - size ) / 2), math.floor(( h + size ) / 2) - 2, size, 2, panel:IsEnabled() and self.text_bright or self.check_color_disabled)
+end
+ 
+function SKIN:PaintWindowMaximizeButton(panel, w, h)
+    if ( !panel.m_bBackground ) then return end
+ 
+    local size = math.floor(math.min(w, h) * 0.5)
+    local color = panel:IsEnabled() and self.text_bright or self.check_color_disabled
+ 
+    marauth.render.Draw(RADIUS_SMALL, 0, 0, w, h, GetFace(self, panel, panel:IsSelected()))
+    surface.SetDrawColor(color.r, color.g, color.b, color.a)
+    surface.DrawOutlinedRect(math.floor(( w - size ) / 2), math.floor(( h - size ) / 2), size, size, 1)
+end
+ 
+function SKIN:PaintVScrollBar(_, w, h)
+    marauth.render.Draw(RADIUS_SMALL, 0, 0, w, h, self.scroll_track)
+end
+ 
+SKIN.PaintHScrollBar = SKIN.PaintVScrollBar
+ 
+function SKIN:PaintScrollBarGrip(panel, w, h)
+    marauth.render.Draw(RADIUS_SMALL, 0, 0, w, h, GetFace(self, panel))
+end
+ 
+function SKIN:PaintButtonDown(panel, w, h)
+    DrawArrowButton(self, panel, w, h, "down")
+end
+ 
+function SKIN:PaintButtonUp(panel, w, h)
+    DrawArrowButton(self, panel, w, h, "up")
+end
+ 
+function SKIN:PaintButtonLeft(panel, w, h)
+    DrawArrowButton(self, panel, w, h, "left")
+end
+ 
+function SKIN:PaintButtonRight(panel, w, h)
+    DrawArrowButton(self, panel, w, h, "right")
+end
+ 
+function SKIN:PaintComboDownArrow(panel, w, h)
+    DrawArrow("down", w / 2, h / 2, 8, panel.ComboBox:IsEnabled() and self.text_normal or self.check_color_disabled)
+end
+ 
+function SKIN:PaintComboBox(panel, w, h)
+    if ( !panel:IsEnabled() ) then
+        DrawBorderedRect(0, 0, w, h, self.control_bg_disabled, self.control_border_disabled)
+        return
+    end
+ 
+    local border = self.colTextEntryBorder
+ 
+    if ( panel.Depressed or panel:IsMenuOpen() ) then
+        border = self.control_color_active
+    elseif ( panel.Hovered ) then
+        border = self.control_color_highlight
+    end
+ 
+    DrawBorderedRect(0, 0, w, h, self.colTextEntryBG, border)
+end
+ 
+function SKIN:PaintListBox(_, w, h)
+    DrawBorderedRect(0, 0, w, h, self.bg_color_dark, self.colTextEntryBorder)
+end
+ 
+function SKIN:PaintNumberUp(panel, w, h)
+    marauth.render.Draw(RADIUS_SMALL, 0, 0, w, h, GetFace(self, panel))
+    DrawArrow("up", w / 2, h / 2, 6, self.text_normal)
+end
+ 
+function SKIN:PaintNumberDown(panel, w, h)
+    marauth.render.Draw(RADIUS_SMALL, 0, 0, w, h, GetFace(self, panel))
+    DrawArrow("down", w / 2, h / 2, 6, self.text_normal)
+end
+ 
+function SKIN:PaintTreeNode(panel, _, h)
+    if ( !panel.m_bDrawLines ) then return end
+ 
+    DrawRect(9, 0, 1, panel.m_bLastChild and 7 or h, self.Colours.Tree.Lines)
+    surface.DrawRect(9, 7, 9, 1)
+end
+ 
+function SKIN:PaintTreeNodeButton(panel, _, h)
+    if ( !panel.m_bSelected ) then return end
+ 
+    local textWide = panel:GetTextSize()
+    marauth.render.Draw(RADIUS_SMALL, 38, 0, textWide + 6, h, self.selection_color)
+end
+ 
+function SKIN:PaintSelection(_, w, h)
+    DrawRect(0, 0, w, h, self.selection_color)
+end
+ 
+function SKIN:PaintSliderKnob(panel, w, h)
+    marauth.render.Draw(RADIUS, 0, 0, w, h, self.control_color_active)
+    marauth.render.Draw(RADIUS - 1, 1, 1, w - 2, h - 2, GetFace(self, panel))
+end
+ 
+function SKIN:PaintNumSlider(panel, w, h)
+    local y = math.floor(h / 2) - 1
+ 
+    DrawRect(8, y, w - 15, 1, panel:GetNotchColor())
+ 
+    local notches = panel:GetNotches()
+    if ( !notches or notches <= 0 ) then return end
+ 
+    local wide = w - 16
+    local space = math.max(2, wide / notches)
+ 
+    for i = 0, math.ceil(wide / space) do
+        surface.DrawRect(8 + i * space, y + 4, 1, 5)
+    end
+end
+ 
+function SKIN:PaintProgress(panel, w, h)
+    DrawBorderedRect(0, 0, w, h, self.bg_color_dark, self.frame_border)
+ 
+    local wide = ( w - 4 ) * math.Clamp(panel:GetFraction() or 0, 0, 1)
+    if ( wide < 1 ) then return end
+ 
+    marauth.render.Draw(RADIUS_SMALL, 2, 2, wide, h - 4, self.progress_color)
+end
+ 
+function SKIN:PaintCollapsibleCategory(panel, w, h)
+    local headerTall = panel:GetHeaderHeight()
+ 
+    if ( h <= headerTall ) then
+        local bExpanded = panel:GetExpanded()
+ 
+        marauth.render.Draw(RADIUS, 0, 0, w, h, bExpanded and self.category_header_bg or self.category_header_bg_closed)
+ 
+        if ( !bExpanded ) then
+            DrawArrow("down", w - 10, h / 2, 8, self.text_normal)
+        end
+ 
+        return
+    end
+ 
+    marauth.render.Draw(RADIUS, 0, 0, w, headerTall, self.category_header_bg, marauth.render.NO_BL + marauth.render.NO_BR)
+    DrawRect(0, headerTall, w, h - headerTall, self.bg_color)
+end
+ 
 function SKIN:PaintCategoryList(panel, w, h)
-    local bgColor = panel:GetBackgroundColor() or self.bg_color
-    DrawBorderedBox(0, 0, w, h, bgColor, self.frame_border, 1)
+    DrawTintedBox(w, h, self.bg_color, panel:GetBackgroundColor())
+    marauth.render.DrawOutlined(RADIUS, 0, 0, w, h, self.frame_border, 1)
 end
-
+ 
 function SKIN:PaintCategoryButton(panel, w, h)
-    local skinColor
-    if panel.AltLine then
-        if not panel:IsEnabled() then
-            skinColor = self.Colours.Category.LineAlt.Button_Disabled
-        elseif panel.Depressed or panel.m_bSelected then
-            skinColor = self.Colours.Category.LineAlt.Button_Selected
-        elseif panel.Hovered then
-            skinColor = self.Colours.Category.LineAlt.Button_Hover
-        else
-            skinColor = self.Colours.Category.LineAlt.Button
-        end
-    else
-        if not panel:IsEnabled() then
-            skinColor = self.Colours.Category.Line.Button_Disabled
-        elseif panel.Depressed or panel.m_bSelected then
-            skinColor = self.Colours.Category.Line.Button_Selected
-        elseif panel.Hovered then
-            skinColor = self.Colours.Category.Line.Button_Hover
-        else
-            skinColor = self.Colours.Category.Line.Button
-        end
+    local colors = panel.AltLine and self.Colours.Category.LineAlt or self.Colours.Category.Line
+    local color = colors.Button
+ 
+    if ( !panel:IsEnabled() ) then
+        color = colors.Button_Disabled
+    elseif ( panel.Depressed or panel.m_bSelected ) then
+        color = colors.Button_Selected
+    elseif ( panel.Hovered ) then
+        color = colors.Button_Hover
     end
-
-    surface.SetDrawColor(skinColor.r, skinColor.g, skinColor.b, skinColor.a)
-    surface.DrawRect(0, 0, w, h)
+ 
+    DrawRect(0, 0, w, h, color)
 end
-
+ 
 function SKIN:PaintListViewLine(panel, w, h)
-    if panel:IsSelected() then
-        surface.SetDrawColor(100, 100, 100, 255)
-        surface.DrawRect(0, 0, w, h)
-    elseif panel.Hovered then
-        surface.SetDrawColor(65, 65, 65, 255)
-        surface.DrawRect(0, 0, w, h)
-    elseif panel.m_bAlt then
-        surface.SetDrawColor(28, 28, 28, 255)
-        surface.DrawRect(0, 0, w, h)
+    if ( panel:IsSelected() ) then
+        DrawRect(0, 0, w, h, self.listview_selected)
+    elseif ( panel.Hovered ) then
+        DrawRect(0, 0, w, h, self.listview_hover)
+    elseif ( panel.m_bAlt ) then
+        DrawRect(0, 0, w, h, self.listview_alt)
     end
 end
-
+ 
 function SKIN:PaintListView(panel, w, h)
-    if not panel.m_bBackground then return end
-    DrawBorderedBox(0, 0, w, h, self.bg_color_dark, self.colTextEntryBorder, 1)
+    if ( !panel.m_bBackground ) then return end
+ 
+    DrawBorderedRect(0, 0, w, h, self.bg_color_dark, self.colTextEntryBorder)
 end
-
-function SKIN:PaintTooltip(panel, w, h)
-    DrawBorderedBox(0, 0, w, h, self.tooltip, Color(100, 100, 100, 255), 1)
+ 
+function SKIN:PaintTooltip(_, w, h)
+    DrawBorderedRect(0, 0, w, h, self.tooltip, self.control_color)
 end
-
-function SKIN:PaintMenuBar(panel, w, h)
-    DrawRoundedBox(0, 0, w, h, Color(35, 35, 35, 255), 0)
+ 
+function SKIN:PaintMenuBar(_, w, h)
+    DrawRect(0, 0, w, h, self.colMenuBG)
 end
-
-function SKIN:PaintLabel(panel, w, h)
-    if not panel.m_bBackground then return end
-    DrawRoundedBox(0, 0, w, h, self.bg_color, 4)
+ 
+-- Backdrop of a `DProperties` category's rows.
+local function PaintPropertyRows(panel, w, h)
+    DrawRect(0, 0, w, h, panel:GetSkin().Colours.Properties.Line_Normal)
 end
-
-function SKIN:PaintDermaList(panel, w, h)
-    DrawBorderedBox(0, 0, w, h, self.bg_color_dark, self.colTextEntryBorder, 1)
+ 
+-- Header of a `DProperties` category. Skins without the colour fall back to the shared border colour.
+local function PaintPropertyHeader(panel, w, h)
+    local skin = panel:GetSkin()
+ 
+    DrawRect(0, 0, w, h, skin.category_header_bg or skin.Colours.Properties.Border)
 end
-
-function SKIN:PaintGenericPanel(panel, w, h)
-    if not panel.m_bBackground then return end
-    local bgColor = panel.m_bgColor or self.bg_color
-    DrawRoundedBox(0, 0, w, h, bgColor, 4)
-end
-
-
---[[---------------------------------------------------------
-    DProperties - Parallax Fix
-
-    GMod's stock DProperties control creates an internal
-    category container which paints itself pure white.
-    That container is not painted through the Derma skin,
-    so normal skin color overrides alone cannot affect it.
-
-    This patches DProperties:GetCategory so every category
-    created by DProperties uses the Parallax palette.
------------------------------------------------------------]]
-
-local function ParallaxPatchDProperties()
-    local control = vgui.GetControlTable("DProperties")
-
-    if (!control or !control.GetCategory) then
-        return false
-    end
-
-    if (control._ParallaxDPropertiesPatched) then
-        return true
-    end
-
-    local oldGetCategory = control.GetCategory
-
-    control.GetCategory = function(self, name, bCreate)
-        local category = oldGetCategory(self, name, bCreate)
-
-        if (!IsValid(category)) then
-            return category
+ 
+-- `DProperties` paints its rows on a hardcoded white backdrop that no skin can reach, so its category builder is wrapped in place. The stock function is kept on the control, which stops a Lua refresh from wrapping the wrapper.
+local PROPERTIES = vgui.GetControlTable("DProperties")
+ 
+if ( PROPERTIES and PROPERTIES.GetCategory ) then
+    PROPERTIES.marauthGetCategory = PROPERTIES.marauthGetCategory or PROPERTIES.GetCategory
+ 
+    --- Returns a category of the property list, creating it when asked, with its rows and header painted from the skin.
+    ---@realm client
+    ---@param name string Category name.
+    ---@param bCreate? boolean Whether to create the category when it does not exist.
+    ---@return Panel|nil category
+    function PROPERTIES:GetCategory(name, bCreate)
+        local category = PROPERTIES.marauthGetCategory(self, name, bCreate)
+        if ( !IsValid(category) ) then return category end
+ 
+        if ( IsValid(category.Container) ) then
+            category.Container.Paint = PaintPropertyRows
         end
-
-        if (!category._ParallaxDPropertiesPatched) then
-            category._ParallaxDPropertiesPatched = true
-
-            -- The stock DProperties category has a white
-            -- container here. Replace it with the skin palette.
-            if (IsValid(category.Container)) then
-                category.Container.Paint = function(panel, w, h)
-                    local skin = panel:GetSkin()
-
-                    local color = skin.Colours.Properties.Line_Normal
-                        or skin.bg_color_dark
-                        or Color(30, 30, 30, 255)
-
-                    surface.SetDrawColor(
-                        color.r,
-                        color.g,
-                        color.b,
-                        color.a
-                    )
-
-                    surface.DrawRect(0, 0, w, h)
-                end
-            end
-
-            -- Make the category header use the Parallax header
-            -- color instead of inheriting a light default.
-            if (IsValid(category.Header)) then
-                category.Header.Paint = function(panel, w, h)
-                    local skin = panel:GetSkin()
-                    local color = skin.category_header_bg
-
-                    surface.SetDrawColor(
-                        color.r,
-                        color.g,
-                        color.b,
-                        color.a
-                    )
-
-                    surface.DrawRect(0, 0, w, h)
-                end
-            end
+ 
+        if ( IsValid(category.Header) ) then
+            category.Header.Paint = PaintPropertyHeader
         end
-
+ 
         return category
     end
-
-    control._ParallaxDPropertiesPatched = true
-
-    return true
 end
-
--- DProperties normally already exists when a Derma skin is loaded.
--- The timer fallback also handles unusual load-order cases.
-if (!ParallaxPatchDProperties()) then
-    timer.Create("ParallaxPatchDProperties", 0.1, 50, function()
-        if (ParallaxPatchDProperties()) then
-            timer.Remove("ParallaxPatchDProperties")
-        end
-    end)
+ 
+derma.DefineSkin(MARAUTH_SKIN_NAME, "Dark greyscale controls for the spawnmenu and stock Derma windows", SKIN)
+ 
+--- Makes the framework's skin the default for every Derma panel that does not set its own.
+---@realm client
+---@return string skinName
+function GM:ForceDermaSkin()
+    return MARAUTH_SKIN_NAME
 end
-
-derma.DefineSkin("Parallax", "Parallax Dark Mode skin with grey scale", SKIN)
-hook.Add("ForceDermaSkin", "SetDefaultDermaSkin", function() return "Parallax" end)
+ 
