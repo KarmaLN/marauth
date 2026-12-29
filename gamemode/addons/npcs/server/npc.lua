@@ -53,9 +53,14 @@ end
 net.Receive("marauth.npc.action", function(len, client)
     local entity = net.ReadEntity()
     local actionId = net.ReadString()
-    local extra = net.ReadType()
+    local count = net.ReadUInt(4)
+    local arguments = {}
 
-    handleAction(client, entity, actionId, extra)
+    for i = 1, count do
+        arguments[i] = net.ReadType()
+    end
+
+    handleAction(client, entity, actionId, unpack(arguments, 1, count))
 end)
 
 --- Restores NPC placements only when the builder may modify every affected record.

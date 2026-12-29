@@ -14,6 +14,9 @@ marauth.npc.spawnCounter    = marauth.npc.spawnCounter or 0
 --- Default proximity gate (units squared) used by the entity's USE callback. Type plugins may apply additional checks inside their `onUse`.
 marauth.npc.USE_RANGE_SQR = 160 * 160
 
+--- Most extra arguments one `RequestAction` call can carry. The count travels as a 4-bit unsigned integer, so this cannot go above 15 without widening it in both realms.
+marauth.npc.MAX_ACTION_ARGUMENTS = 15
+
 local DEFAULT_MODEL = "models/humans/group01/male_07.mdl"
 local SPAWNABLE_CATEGORY = "Marauth: NPCs"
 local SPAWNABLE_CLASS_PREFIX = "marauth_npc_"
@@ -685,18 +688,32 @@ if ( SERVER ) then
 end
 
 if ( CLIENT ) then
-    --- Client-side helper: send an action request to the server. Dispatches to the type plugin's `onAction(client, entity, record, actionId, ...)`.
+    --- Client-side helper: send an action request to the server. Dispatches to the type plugin's `onAction(client, entity, record, actionId, ...)`. Arguments keep their position, `nil` included. A call with more than `marauth.npc.MAX_ACTION_ARGUMENTS` extra arguments prints an error and sends nothing.
     ---@realm client
     ---@param entity Entity The `marauth_npc` entity to act on.
     ---@param actionId string The action identifier handled by the type plugin's `onAction`.
-    ---@param ... any Extra payload arguments forwarded to `onAction`.
+    ---@param ... any Extra payload arguments forwarded to `onAction`. Each must be a type `net.WriteType` supports.
     function marauth.npc:RequestAction(entity, actionId, ...)
         if ( !IsValid(entity) or !isstring(actionId) ) then return end
+
+        local count = select("#", ...)
+
+        if ( count > self.MAX_ACTION_ARGUMENTS ) then
+            marauth.util:PrintError("NPC action '" .. actionId .. "' was not sent: it has " .. count .. " extra arguments and the limit is " .. self.MAX_ACTION_ARGUMENTS .. ".")
+            return
+        end
+
+        local arguments = { ... }
 
         net.Start("marauth.npc.action")
             net.WriteEntity(entity)
             net.WriteString(actionId)
-            net.WriteType(...)
+            net.WriteUInt(count, 4)
+
+            for i = 1, count do
+                net.WriteType(arguments[i])
+            end
+
         net.SendToServer()
     end
 end
