@@ -102,7 +102,7 @@ A type plugin decides what a record does. The `npcs` addon registers five types.
 | `onSpawn(entity, record)` | server | Runs after the entity spawns and its record is bound. Use it to restore state. |
 | `onUse(client, entity, record)` | server | Runs on +use after the range check (160 units) and the lock check. Without it, the server calls `marauth.npc:OpenClient`, which runs the type's `onOpen`. |
 | `onOpen(entity, record, payload)` | client | Builds the UI. `payload` is the third argument of `marauth.npc:OpenClient`. |
-| `onAction(client, entity, record, actionId, ...)` | server | Handles `marauth.npc:RequestAction(entity, actionId, ...)`. Runs after the range check, the lock check and `CanPlayerInteractNPC`. |
+| `onAction(client, entity, record, actionId, ...)` | server | Handles `marauth.npc:RequestAction(entity, actionId, ...)`. Runs after the range check, the lock check and `CanPlayerInteractNPC`. Up to 15 extra arguments arrive in order, `nil` included. They come from the client, so check the type and range of each one. |
 
 Use-range and action flow, from `npcs/server/npc.lua` and `npcs/shared/npc.lua`:
 
